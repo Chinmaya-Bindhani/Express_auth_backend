@@ -9,8 +9,8 @@ wheels/
 # Virtual environments
 .venv
 .env
-base
-local
+/config/settings/local.py
+.env.local
 
 
 # IDE configuration
