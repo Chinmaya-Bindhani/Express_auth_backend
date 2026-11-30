@@ -1,5 +1,5 @@
 from django.contrib.auth import authenticate, get_user_model
-from django.contrib.auth.signals import user_logged_in
+from django.contrib.auth import login as django_login
 from rest_framework import generics, status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -39,12 +39,21 @@ class LoginView(APIView):
                 {"detail": "invalid email or password"},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
-        user_logged_in.send(sender=user.__class__, request=request, user=user)
+        tokens = get_token(user)
 
-        return Response(
-            {"user": ViewMe(user).data, "token": get_token(user)},
-            status=status.HTTP_200_OK,
+        django_login(request, user)
+        request.session["jwt_tokens"] = tokens
+
+        response = Response(
+            {"user":ViewMe(user).data},
+            status=status.HTTP_200_OK
         )
+
+
+        response.delete_cookie("access_token", path="/api/")
+        response.delete_cookie("refresh_token", path="/api/token/")
+        return response
+
 
 
 class MeView(generics.RetrieveAPIView):
