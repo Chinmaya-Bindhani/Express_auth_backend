@@ -6,6 +6,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 from .serialiser import RegisterUserSerializer,LoginSerializer,ViewMe
+from rest_framework.authentication import SessionAuthentication
 
 User = get_user_model()
 
@@ -57,6 +58,7 @@ class LoginView(APIView):
 
 
 class MeView(generics.RetrieveAPIView):
+    authentication_classes = [SessionAuthentication]
     serializer_class = ViewMe
     permission_classes = [IsAuthenticated]
 
