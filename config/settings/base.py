@@ -141,3 +141,10 @@ CORS_ALLOWED_ORIGINS = [
     "http://localhost:3000",
     "http://127.0.0.1:9000"
 ]
+
+
+SESSION_ENGINE="django.contrib.sessions.backends.db"
+SESSION_COOKIE_HTTPONLY=True
+SESSION_COOKIE_SAMESITE="Lax"
+SESSION_COOKIE_AGE=7*24*60*60
+SESSION_COOKIE_SECURE = False
