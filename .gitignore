@@ -13,8 +13,7 @@ wheels/
 .env.local
 
 *.sqlite3
-keys/private.pem
-keys/public.pem
+
 
 
 # IDE configuration
