@@ -31,3 +31,22 @@ class ViewMe(serializers.ModelSerializer):
         model =User
         fields =['id','email','username','first_name','Surname']
 
+
+# FORGOT PASSWORD SERIALIZERS
+
+class ForgotPasswordSerializer(serializers.Serializer):
+    email = serializers.EmailField()\
+
+class VerifyOtpSerializer(serializers.Serializer):
+    otp = serializers.CharField(max_length=6)
+    email = serializers.EmailField()
+
+class ResetPasswordSerialiser(serializers.Serializer):
+    email = serializers.EmailField()
+    password=serializers.CharField(write_only=True)
+    confirm_password=serializers.CharField(write_only=True)
+
+    def validate(self, attrs):
+        if attrs["password"] != attrs["confirm_password"]:
+            raise serializers.ValidationError("password and confirm password aren't matching ")
+        return attrs

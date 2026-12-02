@@ -13,7 +13,7 @@ jobs:
   ci:
     runs-on: ubuntu-latest
     env:
-      DJANGO_SETTINGS_MODULE: config.settings.base
+      DJANGO_SETTINGS_MODULE: config.settings.Prod
     steps:
       - uses: actions/checkout@v4
 
@@ -62,27 +62,32 @@ jobs:
           DJANGO_SECRET_KEY: ${{ secrets.DJANGO_SECRET_KEY }}
           DJANGO_ALLOWED_HOSTS: ${{ secrets.DJANGO_ALLOWED_HOSTS }}
           DJANGO_SETTINGS_MODULE: config.settings.Prod
+          REDIS_URL: ${{ secrets.REDIS_URL }}
         run: |
           set -euo pipefail
           image="dockerchinmaya/express-auth-img:${IMAGE_TAG}"
           docker pull "$image"
 
           docker run --rm \
+            --network express-net \
             -e DEBUG \
             -e DATABASE_URL \
             -e DJANGO_SECRET_KEY \
             -e DJANGO_ALLOWED_HOSTS \
             -e DJANGO_SETTINGS_MODULE \
+            -e REDIS_URL \ 
             "$image" python manage.py migrate --noinput
 
           docker rm -f auth-container 2>/dev/null || true
           docker run -d \
             --name auth-container \
+            --network express-net \
             --restart unless-stopped \
             -e DEBUG \
             -e DATABASE_URL \
             -e DJANGO_SECRET_KEY \
             -e DJANGO_ALLOWED_HOSTS \
             -e DJANGO_SETTINGS_MODULE \
+            -e REDIS_URL \ 
             -p 80:8000 \
             "$image"
