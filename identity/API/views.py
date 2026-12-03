@@ -17,6 +17,58 @@ from django.conf import settings
 User = get_user_model()
 
 
+def get_otp_email_html(otp):
+    return f"""
+    <!DOCTYPE html>
+    <html>
+    <body style="margin:0;padding:0;background:#f4f4f4;font-family:Arial,sans-serif;">
+      <table width="100%" cellpadding="0" cellspacing="0">
+        <tr>
+          <td align="center" style="padding:40px 0;">
+            <table width="500" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:8px;overflow:hidden;">
+
+              <!-- Header -->
+              <tr>
+                <td style="background:#1a1a2e;padding:30px;text-align:center;">
+                  <h1 style="color:#ffffff;margin:0;font-size:24px;">Express Auth</h1>
+                </td>
+              </tr>
+
+              <!-- Body -->
+              <tr>
+                <td style="padding:40px 30px;">
+                  <p style="color:#333;font-size:16px;">Hello,</p>
+                  <p style="color:#333;font-size:16px;">Your OTP for password reset is:</p>
+
+                  <!-- OTP Box -->
+                  <div style="text-align:center;margin:30px 0;">
+                    <span style="background:#f0f0f0;padding:15px 40px;font-size:32px;font-weight:bold;letter-spacing:8px;border-radius:6px;color:#1a1a2e;">
+                      {otp}
+                    </span>
+                  </div>
+
+                  <p style="color:#666;font-size:14px;">This OTP is valid for <strong>10 minutes</strong>.</p>
+                  <p style="color:#666;font-size:14px;">If you did not request this, please ignore this email.</p>
+                </td>
+              </tr>
+
+              <!-- Footer -->
+              <tr>
+                <td style="background:#f9f9f9;padding:20px;text-align:center;border-top:1px solid #eee;">
+                  <p style="color:#999;font-size:12px;margin:0;">© 2026 Express Auth. All rights reserved.</p>
+                </td>
+              </tr>
+
+            </table>
+          </td>
+        </tr>
+      </table>
+    </body>
+    </html>
+    """
+
+
+
 def get_token(user):
     refresh = RefreshToken.for_user(user)
     return {
@@ -81,13 +133,15 @@ class ForgotPasswordView(APIView):
             return Response({"detail":"no account with this email is associated "},status=status.HTTP_404_NOT_FOUND)
 
         otp = str(secrets.randbelow(900000)+100000)
-        cache.set(f"otp{email}",otp,600)
+        cache.set(f"otp:{email}",otp,600)
 
         send_mail(
             subject="OTP for password change",
-            message=f"here is ur otp{otp} for password change \n valid only for 60 years ",
+            message="",
             from_email = settings.DEFAULT_FROM_EMAIL,
-            recipient_list=[email]
+            recipient_list=[email],
+            html_message=get_otp_email_html(otp),
+            fail_silently=False,
         )
 
         return Response({"detail":"otp sent to ur affiliated email address please check it out"})
