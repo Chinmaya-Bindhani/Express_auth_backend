@@ -35,7 +35,7 @@ class ViewMe(serializers.ModelSerializer):
 # FORGOT PASSWORD SERIALIZERS
 
 class ForgotPasswordSerializer(serializers.Serializer):
-    email = serializers.EmailField()\
+    email = serializers.EmailField()
 
 class VerifyOtpSerializer(serializers.Serializer):
     otp = serializers.CharField(max_length=6)
