@@ -63,6 +63,8 @@ jobs:
           DJANGO_ALLOWED_HOSTS: ${{ secrets.DJANGO_ALLOWED_HOSTS }}
           DJANGO_SETTINGS_MODULE: config.settings.Prod
           REDIS_URL: ${{ secrets.REDIS_URL }}
+          EMAIL_HOST_USER: ${{ secrets.EMAIL_HOST_USER }}
+          EMAIL_HOST_PASSWORD: ${{ secrets.EMAIL_HOST_PASSWORD }}
         run: |
           set -euo pipefail
           image="dockerchinmaya/express-auth-img:${IMAGE_TAG}"
@@ -76,6 +78,8 @@ jobs:
             -e DJANGO_ALLOWED_HOSTS \
             -e DJANGO_SETTINGS_MODULE \
             -e REDIS_URL \
+            -e EMAIL_HOST_USER \
+            -e EMAIL_HOST_PASSWORD \
             "$image" python manage.py migrate --noinput
 
           docker rm -f auth-container 2>/dev/null || true
@@ -89,5 +93,7 @@ jobs:
             -e DJANGO_ALLOWED_HOSTS \
             -e DJANGO_SETTINGS_MODULE \
             -e REDIS_URL \
+            -e EMAIL_HOST_USER \
+            -e EMAIL_HOST_PASSWORD \
             -p 80:8000 \
             "$image"
