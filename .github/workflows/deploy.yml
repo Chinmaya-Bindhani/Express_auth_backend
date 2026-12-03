@@ -75,7 +75,7 @@ jobs:
             -e DJANGO_SECRET_KEY \
             -e DJANGO_ALLOWED_HOSTS \
             -e DJANGO_SETTINGS_MODULE \
-            -e REDIS_URL \ 
+            -e REDIS_URL \
             "$image" python manage.py migrate --noinput
 
           docker rm -f auth-container 2>/dev/null || true
