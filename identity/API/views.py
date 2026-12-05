@@ -12,6 +12,15 @@ import secrets
 from django_redis import get_redis_connection
 from django.core.cache import cache
 from identity.tasks import send_password_reset_otp,send_password_changed_email
+from django.db import connection
+from rest_framework.decorators import api_view
+
+@api_view(['GET'])
+def health_check(request):
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT 1")
+    return Response({"status": "ok"})
+
 
 User = get_user_model()
 
