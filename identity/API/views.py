@@ -7,15 +7,13 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 from .serialiser import RegisterUserSerializer,LoginSerializer,ViewMe,ForgotPasswordSerializer,VerifyOtpSerializer,ResetPasswordSerialiser
 from rest_framework.authentication import SessionAuthentication
-
+import hashlib
 import secrets
-from django.core.mail import send_mail
+from django_redis import get_redis_connection
 from django.core.cache import cache
-from django.conf import settings
-
+from identity.tasks import send_password_reset_otp,send_password_changed_email
 
 User = get_user_model()
-
 
 def get_otp_email_html(otp):
     return f"""<!DOCTYPE html>
@@ -40,8 +38,6 @@ def get_otp_email_html(otp):
 </main>
 </body></html>"""
 
-
-
 def get_token(user):
     refresh = RefreshToken.for_user(user)
     return {
@@ -49,11 +45,9 @@ def get_token(user):
         "access": str(refresh.access_token)
     }
 
-
 class RegisterView(generics.CreateAPIView):
     serializer_class = RegisterUserSerializer
     permission_classes = [AllowAny]
-
 
 class LoginView(APIView):
     permission_classes = [AllowAny]
@@ -101,22 +95,7 @@ class ForgotPasswordView(APIView):
         serialiser = ForgotPasswordSerializer(data = request.data)
         serialiser.is_valid(raise_exception=True)
         email= serialiser.validated_data['email']
-
-        if not User.objects.filter(email=email).exists():
-            return Response({"detail":"no account with this email is associated "},status=status.HTTP_404_NOT_FOUND)
-
-        otp = str(secrets.randbelow(900000)+100000)
-        cache.set(f"otp:{email}",otp,600)
-
-        send_mail(
-            subject="OTP for password change",
-            message="",
-            from_email = settings.DEFAULT_FROM_EMAIL,
-            recipient_list=[email],
-            html_message=get_otp_email_html(otp),
-            fail_silently=False,
-        )
-
+        send_password_reset_otp.delay(email)
         return Response({"detail":"otp sent to ur affiliated email address please check it out"})
 
 
@@ -129,37 +108,77 @@ class VerifyOtpView(APIView):
         otp = serialiser.validated_data['otp']
         email = serialiser.validated_data['email']
 
-        stored_otp = cache.get(f"otp{email}")
+        user = User.objects.filter(email__iexact=email).first()
+        if user is None:
+            return Response({"detail": "Invalid or expired OTP."},
+                            status=status.HTTP_400_BAD_REQUEST)
 
-        if not stored_otp and  otp != stored_otp:
-            return Response({"detail":"the otp is incorrect or expired "},status=status.HTTP_404_NOT_FOUND)
+        stored_otp = cache.get(f"otp:{email}")
 
+        if stored_otp is None or not secrets.compare_digest(otp, stored_otp):
+            return Response({"detail": "Invalid or expired OTP."},
+                            status=status.HTTP_400_BAD_REQUEST)
         cache.delete(f"otp:{email}")
-        cache.set(f"otp_verified:{email}","True",600)
+        token = secrets.token_urlsafe(32)
+        token_hash = hashlib.sha256(token.encode()).hexdigest()
+        redis = get_redis_connection("default")
 
-        return Response({"detail":"otp verified successfully "},status=status.HTTP_200_OK)
+        redis.set(
+            f"password-reset:{token_hash}",
+            str(user.pk),
+            ex= 600
+        )
+        return Response(
+            {"detail": "OTP verified.", "reset_token": token},
+            status=status.HTTP_200_OK,
+        )
 
 
 
 class ResetPasswordView(APIView):
     permission_classes = [AllowAny]
+
     def post(self,request):
         serialiser = ResetPasswordSerialiser(data=request.data)
         serialiser.is_valid(raise_exception=True)
-        email = serialiser.validated_data["email"]
+        token = serialiser.validated_data['refresh_token']
+        token_hash = hashlib.sha256(token.encode()).hexdigest()
+        redis = get_redis_connection('default')
+        key = f"password-reset:{token_hash}"
 
-        if not cache.get(f"otp_verified:{email}"):
-            return Response({"details":"Otp not verified or session expired  retry "},status=status.HTTP_404_NOT_FOUND)
+        email = redis.get(key)
+        if email is None:
+            return Response(
+                {
+                    "detail":"Reset token is invalid or expired ",
 
-        try:
-            user = User.objects.get(email=email)
-        except User.DoesNotExist:
-            return Response({"detail":"user not found "},status=status.HTTP_404_NOT_FOUND)
+                },status=status.HTTP_400_BAD_REQUEST
+            )
 
-        user.set_password(serialiser.validated_data["confirm_password"])
-        user.save()
-        cache.delete(f"otp_verified:{email}")
-        return Response({"detail":"password change successfully done "},status=status.HTTP_200_OK)
+        if isinstance(email, bytes):
+            email = email.decode()
+        user = User.objects.filter(pk=int(email)).first()
+        if user is None:
+            return Response(
+                {"detail": "Reset token is invalid or expired."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        password = serialiser.validated_data["password"]
+
+        if redis.getdel(key) is None:
+            return Response(
+                {"detail": "Reset token is invalid or expired."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        user.set_password(password)
+        user.save(update_fields=["password"])
+        send_password_changed_email.delay(user.pk)
+
+        return Response(
+            {"detail": "Password reset successfully."},
+            status=status.HTTP_200_OK,
+        )
 
 
 

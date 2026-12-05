@@ -139,10 +139,7 @@ SIMPLE_JWT = {
     "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
 }
 
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:3000",
-    "http://127.0.0.1:9000"
-]
+CORS_ALLOWED_ORIGINS = ["http://localhost:3000","http://127.0.0.1:9000"]
 
 
 SESSION_ENGINE="django.contrib.sessions.backends.db"
