@@ -12,6 +12,8 @@ wheels/
 /config/settings/local.py
 .env.local
 
+/identity/tasks.py
+
 *.sqlite3
 
 
