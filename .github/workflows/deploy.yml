@@ -63,7 +63,6 @@ jobs:
           DJANGO_ALLOWED_HOSTS: ${{ secrets.DJANGO_ALLOWED_HOSTS }}
           DJANGO_SETTINGS_MODULE: config.settings.Prod
           REDIS_URL: ${{ secrets.REDIS_URL }}
-          CELERY_BROKER_URL: ${{ secrets.CELERY_BROKER_URL }}
           EMAIL_HOST_USER: ${{ secrets.EMAIL_HOST_USER }}
           EMAIL_HOST_PASSWORD: ${{ secrets.EMAIL_HOST_PASSWORD }}
         run: |
