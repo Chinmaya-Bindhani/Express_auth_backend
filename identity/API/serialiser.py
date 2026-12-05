@@ -32,7 +32,7 @@ class ViewMe(serializers.ModelSerializer):
         fields =['id','email','username','first_name','Surname']
 
 
-# FORGOT PASSWORD SERIALIZERS
+# FORGOT/RESET/RESAVE PASSWORD SERIALIZERS
 
 class ForgotPasswordSerializer(serializers.Serializer):
     email = serializers.EmailField()
@@ -45,6 +45,7 @@ class ResetPasswordSerialiser(serializers.Serializer):
     email = serializers.EmailField()
     password=serializers.CharField(write_only=True)
     confirm_password=serializers.CharField(write_only=True)
+    refresh_token = serializers.CharField(write_only=True)
 
     def validate(self, attrs):
         if attrs["password"] != attrs["confirm_password"]:
