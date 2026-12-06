@@ -21,3 +21,12 @@ DATABASES = {
         conn_health_checks=True,
     )
 }
+
+
+CACHES = {
+    "default": {
+        "BACKEND": "django_redis.cache.RedisCache",
+        "LOCATION": env("REDIS_URL"),
+    }
+}
+
